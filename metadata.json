@@ -1,10 +1,10 @@
 {
-  "uuid": "pop-party@yoz.local",
+  "uuid": "pop-party@y0av.github.io",
   "name": "Pop Party",
   "description": "Plays a gorgeous particle burst (fireworks, confetti, sparkles or embers) wherever a window was when you close it. Browsers are excluded by default, so closing tabs and browser windows stays quiet. Highly configurable.",
   "shell-version": ["45", "46"],
-  "url": "https://github.com/yoz/gnome-pop-party",
-  "gettext-domain": "pop-party@yoz.local",
+  "url": "https://github.com/y0av/gnome-pop-party",
+  "gettext-domain": "pop-party@y0av.github.io",
   "settings-schema": "org.gnome.shell.extensions.pop-party",
   "session-modes": ["user"],
   "version": 1,

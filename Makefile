@@ -1,4 +1,4 @@
-UUID     = pop-party@yoz.local
+UUID     = pop-party@y0av.github.io
 EXT_HOME = $(HOME)/.local/share/gnome-shell/extensions
 EXTDIR   = $(EXT_HOME)/$(UUID)
 FILES    = extension.js prefs.js particleEngine.js effects.js metadata.json
