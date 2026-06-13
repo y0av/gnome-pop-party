@@ -1,0 +1,10 @@
+# Compiled GSettings schema
+schemas/gschemas.compiled
+
+# Packaged bundles
+*.shell-extension.zip
+
+# Editor / OS cruft
+*~
+.DS_Store
+*.swp

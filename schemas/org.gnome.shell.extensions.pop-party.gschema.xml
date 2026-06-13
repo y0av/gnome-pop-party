@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.pop-party"
+          path="/org/gnome/shell/extensions/pop-party/">
+
+    <key name="effect-style" type="s">
+      <choices>
+        <choice value="fireworks"/>
+        <choice value="confetti"/>
+        <choice value="sparkles"/>
+        <choice value="embers"/>
+        <choice value="random"/>
+      </choices>
+      <default>'fireworks'</default>
+      <summary>Particle effect style</summary>
+      <description>Which kind of burst to play when a window closes.</description>
+    </key>
+
+    <key name="color-theme" type="s">
+      <choices>
+        <choice value="auto"/>
+        <choice value="vibrant"/>
+        <choice value="warm"/>
+        <choice value="cool"/>
+        <choice value="neon"/>
+        <choice value="rainbow"/>
+        <choice value="pastel"/>
+        <choice value="mono"/>
+      </choices>
+      <default>'auto'</default>
+      <summary>Color palette</summary>
+      <description>Color palette for particles. "auto" follows the chosen effect style.</description>
+    </key>
+
+    <key name="spawn-mode" type="s">
+      <choices>
+        <choice value="center"/>
+        <choice value="area"/>
+        <choice value="edges"/>
+      </choices>
+      <default>'area'</default>
+      <summary>Where particles originate</summary>
+      <description>center: from the window's middle; area: scattered across the window; edges: shatter from the borders.</description>
+    </key>
+
+    <key name="particle-count" type="i">
+      <range min="8" max="300"/>
+      <default>70</default>
+      <summary>Particles per burst</summary>
+      <description>Base number of particles spawned for each window close.</description>
+    </key>
+
+    <key name="particle-size" type="d">
+      <range min="0.3" max="3.0"/>
+      <default>1.0</default>
+      <summary>Particle size multiplier</summary>
+      <description>Scales the size of every particle.</description>
+    </key>
+
+    <key name="gravity" type="d">
+      <range min="0.0" max="3.0"/>
+      <default>1.0</default>
+      <summary>Gravity multiplier</summary>
+      <description>Scales how strongly particles fall (or rise, for embers).</description>
+    </key>
+
+    <key name="duration" type="d">
+      <range min="0.3" max="3.0"/>
+      <default>1.0</default>
+      <summary>Duration multiplier</summary>
+      <description>Scales how long the burst lasts.</description>
+    </key>
+
+    <key name="exclude-browsers" type="b">
+      <default>true</default>
+      <summary>Exclude web browsers</summary>
+      <description>Do not play effects when a browser window closes (so closing tabs/windows in Firefox, Chrome, etc. stays quiet).</description>
+    </key>
+
+    <key name="include-dialogs" type="b">
+      <default>false</default>
+      <summary>Include dialog windows</summary>
+      <description>Also play effects when dialog windows close, not just normal windows.</description>
+    </key>
+
+    <key name="excluded-apps" type="as">
+      <default>[]</default>
+      <summary>Additional excluded apps</summary>
+      <description>Extra case-insensitive substrings matched against a window's WM_CLASS / app id; matching windows are skipped.</description>
+    </key>
+
+    <key name="max-particles" type="i">
+      <range min="50" max="3000"/>
+      <default>600</default>
+      <summary>Max concurrent particles</summary>
+      <description>Performance cap on the total number of live particles across all bursts.</description>
+    </key>
+
+  </schema>
+</schemalist>
