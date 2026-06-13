@@ -62,91 +62,98 @@ export class ParticleEngine {
         container.set_position(0, 0);
         Main.layoutManager.uiGroup.add_child(container);
 
-        const particles = [];
-        let maxLife = 0;
+        // If anything below throws (e.g. a sprite/texture upload fails), make
+        // sure the container is unparented from uiGroup rather than orphaned.
+        try {
+            const particles = [];
+            let maxLife = 0;
 
-        for (let i = 0; i < count; i++) {
-            const color = palette[(Math.random() * palette.length) | 0];
-            const image = this._sprites.get(preset.shape, color);
+            for (let i = 0; i < count; i++) {
+                const color = palette[(Math.random() * palette.length) | 0];
+                const image = this._sprites.get(preset.shape, color);
 
-            // Spawn point within / around the window frame.
-            let sx = cx;
-            let sy = cy;
-            if (cfg.spawnMode === 'area') {
-                sx = rand(rect.x + rect.width * 0.1, rect.x + rect.width * 0.9);
-                sy = rand(rect.y + rect.height * 0.1, rect.y + rect.height * 0.9);
-            } else if (cfg.spawnMode === 'edges') {
-                const t = Math.random();
-                if (Math.random() < 0.5) {
-                    sx = rect.x + t * rect.width;
-                    sy = Math.random() < 0.5 ? rect.y : rect.y + rect.height;
-                } else {
-                    sx = Math.random() < 0.5 ? rect.x : rect.x + rect.width;
-                    sy = rect.y + t * rect.height;
+                // Spawn point within / around the window frame.
+                let sx = cx;
+                let sy = cy;
+                if (cfg.spawnMode === 'area') {
+                    sx = rand(rect.x + rect.width * 0.1, rect.x + rect.width * 0.9);
+                    sy = rand(rect.y + rect.height * 0.1, rect.y + rect.height * 0.9);
+                } else if (cfg.spawnMode === 'edges') {
+                    const t = Math.random();
+                    if (Math.random() < 0.5) {
+                        sx = rect.x + t * rect.width;
+                        sy = Math.random() < 0.5 ? rect.y : rect.y + rect.height;
+                    } else {
+                        sx = Math.random() < 0.5 ? rect.x : rect.x + rect.width;
+                        sy = rect.y + t * rect.height;
+                    }
                 }
+
+                // Launch direction: outward from window center for edge/area
+                // spawns, otherwise a uniform radial blast.
+                let angle;
+                if (cfg.spawnMode === 'center') {
+                    angle = Math.random() * Math.PI * 2;
+                } else {
+                    const base = Math.atan2(sy - cy, sx - cx);
+                    angle = base + rand(-0.9, 0.9);
+                }
+                const speed = rand(preset.speedMin, preset.speedMax);
+                const vx = Math.cos(angle) * speed;
+                const vy = Math.sin(angle) * speed - preset.upwardBias;
+
+                const size = rand(preset.sizeMin, preset.sizeMax) * sizeMul;
+                const drawW = preset.shape === 'confetti' ? size * 0.55 : size;
+                const drawH = size;
+                const life = rand(preset.lifeMin, preset.lifeMax) * durMul;
+                maxLife = Math.max(maxLife, life);
+
+                const actor = new Clutter.Actor({
+                    width: drawW,
+                    height: drawH,
+                    reactive: false,
+                    opacity: 0,
+                });
+                actor.set_content(image);
+                actor.set_pivot_point(0.5, 0.5);
+                actor.set_position(sx - drawW / 2, sy - drawH / 2);
+                container.add_child(actor);
+
+                particles.push({
+                    actor, x: sx, y: sy, vx, vy,
+                    gravity: (preset.buoyancy ? -preset.gravity : preset.gravity) * gravMul,
+                    drag: preset.drag,
+                    life,
+                    drawW, drawH,
+                    baseAlpha: preset.baseAlpha,
+                    rot: rand(0, 360),
+                    vrot: rand(-preset.spinMax, preset.spinMax),
+                    flutterPhase: rand(0, Math.PI * 2),
+                    flutterSpeed: rand(0.004, 0.009),
+                    twinklePhase: rand(0, Math.PI * 2),
+                    twinkleFreq: rand(0.012, 0.022),
+                    shrink: preset.shrink,
+                    flutter: preset.flutter,
+                    twinkle: preset.twinkle,
+                    dead: false,
+                });
             }
 
-            // Launch direction: outward from window center for edge/area spawns,
-            // otherwise a uniform radial blast.
-            let angle;
-            if (cfg.spawnMode === 'center') {
-                angle = Math.random() * Math.PI * 2;
-            } else {
-                const base = Math.atan2(sy - cy, sx - cx);
-                angle = base + rand(-0.9, 0.9);
-            }
-            const speed = rand(preset.speedMin, preset.speedMax);
-            const vx = Math.cos(angle) * speed;
-            let vy = Math.sin(angle) * speed - preset.upwardBias;
+            const burst = {container, particles, prevElapsed: 0, count, finished: false, timeline: null};
 
-            const size = rand(preset.sizeMin, preset.sizeMax) * sizeMul;
-            const drawW = preset.shape === 'confetti' ? size * 0.55 : size;
-            const drawH = size;
-            const life = rand(preset.lifeMin, preset.lifeMax) * durMul;
-            maxLife = Math.max(maxLife, life);
+            const timeline = new Clutter.Timeline({actor: container, duration: Math.ceil(maxLife) + 80});
+            burst.timeline = timeline;
+            timeline.connect('new-frame', (_tl, elapsed) => this._tick(burst, elapsed));
+            timeline.connect('completed', () => this._finish(burst));
+            timeline.connect('stopped', () => this._finish(burst));
 
-            const actor = new Clutter.Actor({
-                width: drawW,
-                height: drawH,
-                reactive: false,
-                opacity: 0,
-            });
-            actor.set_content(image);
-            actor.set_pivot_point(0.5, 0.5);
-            actor.set_position(sx - drawW / 2, sy - drawH / 2);
-            container.add_child(actor);
-
-            particles.push({
-                actor, x: sx, y: sy, vx, vy,
-                gravity: (preset.buoyancy ? -preset.gravity : preset.gravity) * gravMul,
-                drag: preset.drag,
-                life,
-                drawW, drawH,
-                baseAlpha: preset.baseAlpha,
-                rot: rand(0, 360),
-                vrot: rand(-preset.spinMax, preset.spinMax),
-                flutterPhase: rand(0, Math.PI * 2),
-                flutterSpeed: rand(0.004, 0.009),
-                twinklePhase: rand(0, Math.PI * 2),
-                twinkleFreq: rand(0.012, 0.022),
-                shrink: preset.shrink,
-                flutter: preset.flutter,
-                twinkle: preset.twinkle,
-                dead: false,
-            });
+            this._bursts.add(burst);
+            this._activeCount += count;
+            timeline.start();
+        } catch (e) {
+            container.destroy(); // unparent from uiGroup; frees any child actors
+            throw e;             // logged by extension.js _onWindowDestroy
         }
-
-        const burst = {container, particles, prevElapsed: 0, count, finished: false, timeline: null};
-
-        const timeline = new Clutter.Timeline({actor: container, duration: Math.ceil(maxLife) + 80});
-        burst.timeline = timeline;
-        timeline.connect('new-frame', (_tl, elapsed) => this._tick(burst, elapsed));
-        timeline.connect('completed', () => this._finish(burst));
-        timeline.connect('stopped', () => this._finish(burst));
-
-        this._bursts.add(burst);
-        this._activeCount += count;
-        timeline.start();
     }
 
     _tick(burst, elapsed) {

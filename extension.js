@@ -88,7 +88,10 @@ export default class PopPartyExtension extends Extension {
                 return;
 
             const extra = this._settings.get_strv('excluded-apps');
-            if (extra.some(tok => tok && identity.includes(tok.trim().toLowerCase())))
+            if (extra.some(tok => {
+                const needle = (tok ?? '').trim().toLowerCase();
+                return needle.length > 0 && identity.includes(needle);
+            }))
                 return;
 
             // Geometry must be read synchronously — the actor/window are torn
